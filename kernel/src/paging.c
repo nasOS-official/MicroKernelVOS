@@ -21,7 +21,10 @@ uint64_t total_pages = 0;
 uint64_t heap_current = HEAP_ADDR;
 uint64_t allocated_pages = 0;
 
-static mmu_layout_t* mmu_layout;
+mmu_layout_t* mmu_layout;
+
+
+
 
 static void list_add(struct Page** head, struct Page* node) {
     node->free_node.next = *head;
@@ -44,7 +47,6 @@ static void clear_page_table(void* virt_addr) {
 }
 
 void alloc_init(struct limine_memmap_response* memmap) {
-    // uint64_t pml4_physical = mmu_get_top_table();
     mmu_layout = mmu_get_layout();
 
     uint64_t hhdm_offset = hhdm_request.response->offset;
@@ -66,7 +68,7 @@ void alloc_init(struct limine_memmap_response* memmap) {
     for (uint64_t i = 0; i < total_pages; i++) {
         pages_map[i].flags = 0;
         for (uint64_t x = start_sel; x < memmap->entry_count; x++){
-            if (memmap->entries[x]->base >> mmu_layout->levels[0].shift <= i && (memmap->entries[x]->base + memmap->entries[x]->length) >> mmu_layout->levels[0].shift > i){
+            if (memmap->entries[x]->base >> MMU_LOW_LEVEL_SHIFT <= i && (memmap->entries[x]->base + memmap->entries[x]->length) >> MMU_LOW_LEVEL_SHIFT > i){
                 start_sel = x;
                     switch (memmap->entries[x]->type) {
                         case LIMINE_MEMMAP_RESERVED:
@@ -205,7 +207,7 @@ bool scan_ki_pages(uintptr_t table_ptr, uint8_t level, uintptr_t curr_addr, uint
         }
         
         uint64_t smax_addr = MIN(max_addr, curr_addr | (span - 1));
-        if (!scan_ki_pages((table_entry.address << mmu_layout->levels[0].shift) + hhdm_request.response->offset, level - 1, curr_addr, smax_addr, searchtoalloc)){
+        if (!scan_ki_pages((table_entry.address << MMU_LOW_LEVEL_SHIFT) + hhdm_request.response->offset, level - 1, curr_addr, smax_addr, searchtoalloc)){
             return false;
         }
 
@@ -215,7 +217,7 @@ bool scan_ki_pages(uintptr_t table_ptr, uint8_t level, uintptr_t curr_addr, uint
 }
 
 bool scan_pages(uintptr_t top_table, uint64_t vaddr, uint64_t count, bool searchtoalloc){
-    uint64_t max_addr = vaddr + ((count - 1) * 0x1000);
+    uint64_t max_addr = vaddr + ((count - 1) << MMU_LOW_LEVEL_SHIFT);
     return scan_ki_pages(hhdm_request.response->offset + top_table, mmu_layout->levels_count - 1, vaddr, max_addr, searchtoalloc);
 }
 
@@ -255,7 +257,7 @@ int64_t free_ki_pages(uintptr_t table_ptr, uint8_t level, uintptr_t curr_addr, u
         }
         // next level exists
         uintptr_t smax_addr = MIN(max_addr, curr_addr | (span - 1));
-        if (free_ki_pages((table_entry.address << mmu_layout->levels[0].shift) + hhdm_request.response->offset, level - 1, curr_addr, smax_addr) != 0){
+        if (free_ki_pages((table_entry.address << MMU_LOW_LEVEL_SHIFT) + hhdm_request.response->offset, level - 1, curr_addr, smax_addr) != 0){
             return -1;
         }
 
@@ -264,10 +266,10 @@ int64_t free_ki_pages(uintptr_t table_ptr, uint8_t level, uintptr_t curr_addr, u
     return 0;
 }
 
-//where is vaddr requires ptr pfn << mmu_layout->levels[0].shift
+//where is vaddr requires ptr pfn << MMU_LOW_LEVEL_SHIFT
 
 int64_t free_user_pages(uintptr_t top_table, uintptr_t vaddr, uint64_t count, uint64_t flags){
-    if (count == 0 || allocated_pages < count || (vaddr + (count * mmu_layout->levels[0].page_size) >= 0x0000800000000000)){
+    if (count == 0 || allocated_pages < count || (vaddr + (count * mmu_layout->levels[0].page_size) >= MMU_USER_SPACE_END)){
         return -1;
     }
 
@@ -277,7 +279,7 @@ int64_t free_user_pages(uintptr_t top_table, uintptr_t vaddr, uint64_t count, ui
         }
     }
     
-    uintptr_t max_addr = vaddr + ((count - 1) * 0x1000);
+    uintptr_t max_addr = vaddr + ((count - 1) << MMU_LOW_LEVEL_SHIFT);
 
     return free_ki_pages(hhdm_request.response->offset + top_table, 
                    mmu_layout->levels_count - 1,
@@ -288,7 +290,7 @@ int64_t free_user_pages(uintptr_t top_table, uintptr_t vaddr, uint64_t count, ui
 
 
 int64_t free_kernel_pages(uintptr_t vaddr, uint64_t count, uint64_t flags){
-    if (count == 0 || allocated_pages < count || vaddr < 0x0000800000000000){
+    if (count == 0 || allocated_pages < count || vaddr < MMU_USER_SPACE_END){
         return -1;
     }
 
@@ -332,10 +334,10 @@ bool alloc_ki_pages(uintptr_t table_ptr, uint8_t level, uintptr_t curr_addr, uin
                 struct Page* new_table_page = alloc_pages(0);
                 if (!new_table_page) panic();
 
-                uint64_t new_table_phys = (new_table_page - pages_map) << mmu_layout->levels[0].shift;
+                uint64_t new_table_phys = (new_table_page - pages_map) << MMU_LOW_LEVEL_SHIFT;
                 clear_page_table((void*)(hhdm_request.response->offset + new_table_phys));
 
-                table_entry.address = new_table_phys >> mmu_layout->levels[0].shift;
+                table_entry.address = new_table_phys >> MMU_LOW_LEVEL_SHIFT;
                 table_entry.user = user;
                 table_entry.writable = 1;
                 table_entry.present = 1;
@@ -350,7 +352,7 @@ bool alloc_ki_pages(uintptr_t table_ptr, uint8_t level, uintptr_t curr_addr, uin
 
         
         uint64_t smax_addr = MIN(max_addr, curr_addr | (span - 1));
-        if (!alloc_ki_pages((table_entry.address << mmu_layout->levels[0].shift) + hhdm_request.response->offset, level - 1, curr_addr, smax_addr, user, nx)){
+        if (!alloc_ki_pages((table_entry.address << MMU_LOW_LEVEL_SHIFT) + hhdm_request.response->offset, level - 1, curr_addr, smax_addr, user, nx)){
             return false;
         }
 
@@ -382,7 +384,7 @@ void* alloc_kernel_pages(uint64_t count, uint64_t flags){
 }
 
 void* alloc_user_pages(uintptr_t top_table, uint64_t user_vaddr, uint64_t count, uint64_t flags){
-    if (count == 0 || allocated_pages + count > total_pages || user_vaddr + ((count - 1) * 0x1000) >= 0x0000800000000000) {
+    if (count == 0 || allocated_pages + count > total_pages || user_vaddr + ((count - 1) << MMU_LOW_LEVEL_SHIFT) >= MMU_USER_SPACE_END) {
         return NULL;
     }
 
@@ -424,10 +426,10 @@ bool map_ki_hardware(uintptr_t table_ptr, uint8_t level, uintptr_t curr_addr, ui
                 struct Page* new_table_page = alloc_pages(0);
                 if (!new_table_page) panic();
 
-                uint64_t new_table_phys = (new_table_page - pages_map) << mmu_layout->levels[0].shift;
+                uint64_t new_table_phys = (new_table_page - pages_map) << MMU_LOW_LEVEL_SHIFT;
                 clear_page_table((void*)(hhdm_request.response->offset + new_table_phys));
 
-                table_entry.address = new_table_phys >> mmu_layout->levels[0].shift;
+                table_entry.address = new_table_phys >> MMU_LOW_LEVEL_SHIFT;
                 table_entry.user = user;
                 table_entry.writable = 1;
                 table_entry.present = 1;
@@ -443,7 +445,7 @@ bool map_ki_hardware(uintptr_t table_ptr, uint8_t level, uintptr_t curr_addr, ui
 
         
         uint64_t smax_addr = MIN(max_addr, curr_addr | (span - 1));
-        if (!map_ki_hardware((table_entry.address << mmu_layout->levels[0].shift) + hhdm_request.response->offset, level - 1, curr_addr, smax_addr, curr_pfn, user, readonly)){
+        if (!map_ki_hardware((table_entry.address << MMU_LOW_LEVEL_SHIFT) + hhdm_request.response->offset, level - 1, curr_addr, smax_addr, curr_pfn, user, readonly)){
             return false;
         }
 
@@ -490,7 +492,7 @@ uintptr_t map_hardware_user(uintptr_t top_table, process_t* process, uintptr_t u
     }
 
     
-    if (user_vaddr + (count * 0x1000) >= 0x0000800000000000) {
+    if (user_vaddr + (count * mmu_layout->levels[0].page_size) >= MMU_USER_SPACE_END) {
         return 0;
     }
 
@@ -502,7 +504,7 @@ uintptr_t map_hardware_user(uintptr_t top_table, process_t* process, uintptr_t u
     uint64_t start_sel = 0;
     bool found = false;
     for (uint64_t x = 0; x < memmmap_request.response->entry_count; x++){
-        if (memmmap_request.response->entries[x]->base >> mmu_layout->levels[0].shift <= phys_page && (memmmap_request.response->entries[x]->base + memmmap_request.response->entries[x]->length) >> mmu_layout->levels[0].shift >= phys_page + count){
+        if (memmmap_request.response->entries[x]->base >> MMU_LOW_LEVEL_SHIFT <= phys_page && (memmmap_request.response->entries[x]->base + memmmap_request.response->entries[x]->length) >> MMU_LOW_LEVEL_SHIFT >= phys_page + count){
             start_sel = x;
             found = true;
             break;
@@ -519,6 +521,73 @@ uintptr_t map_hardware_user(uintptr_t top_table, process_t* process, uintptr_t u
     return user_vaddr;
 }
 
+
+int64_t free_ki_pagetable(uintptr_t table_ptr, uint8_t level, uintptr_t curr_addr, uintptr_t max_addr){
+    page_table_entry table_entry;
+    uintptr_t span = 1ull << mmu_layout->levels[level].shift;
+    while (curr_addr <= max_addr) {
+        mmu_get_elem_info(table_ptr, curr_addr, level, &table_entry);
+        if (!table_entry.present){ // page or level doesn't exist
+            curr_addr += span;
+            continue;
+        }
+        if (level == 0){ // next level doesn't exist; page exists
+            uintptr_t page = table_entry.address;                      
+            if (pages_map[page].flags & PAGE_FREE){
+                panic();
+            }
+            table_entry.present = 0;
+            table_entry.address = 0;
+            mmu_set_elem_info(table_ptr, curr_addr, level, &table_entry);
+            mmu_update_addr(curr_addr);
+
+
+            if (!(pages_map[page].flags & PAGE_HARDWARE)){
+                pages_map[page]._allocated.counters--;
+
+                if (pages_map[page]._allocated.counters == 0){
+                    free_buddy_pages(&pages_map[page], 0);
+                }
+            }
+
+            curr_addr += span;
+            continue;
+        }
+        // next level exists
+        uintptr_t smax_addr = MIN(max_addr, curr_addr | (span - 1));
+        if (free_ki_pagetable((table_entry.address << MMU_LOW_LEVEL_SHIFT) + hhdm_request.response->offset, level - 1, curr_addr, smax_addr) != 0){
+            return -1;
+        }
+        uintptr_t page = table_entry.address;
+        
+        if (pages_map[page].flags & PAGE_FREE){
+            panic();
+        }
+
+        pages_map[page]._allocated.counters--;
+        table_entry.address = 0;
+        table_entry.present = 0;
+        
+        if (pages_map[page]._allocated.counters == 0){
+            free_buddy_pages(&pages_map[page], 0);
+        }
+
+        mmu_set_elem_info(table_ptr, curr_addr, level, &table_entry);
+
+        curr_addr = smax_addr + 1;
+    }
+    return 0;
+}
+
+
+void mmu_cleanup_userspace_top_table(uintptr_t top_table){
+    free_ki_pagetable(hhdm_request.response->offset + top_table, mmu_layout->levels_count - 1, 0, MMU_USERSPACE_SIZE);
+}
+
+void mmu_remove_top_table(uintptr_t top_table){
+    free_buddy_pages(&pages_map[top_table >> MMU_LOW_LEVEL_SHIFT], 0);
+}
+
 uintptr_t mmu_create_top_table(){
     struct Page* phys_page = alloc_pages(0);
     if (!phys_page) panic();
@@ -526,7 +595,7 @@ uintptr_t mmu_create_top_table(){
     uintptr_t x1 = mmu_layout->levels[mmu_layout->levels_count - 1].entries_count / 2;
     uintptr_t x2 = mmu_layout->levels[mmu_layout->levels_count - 1].entries_count;
 
-    uintptr_t paddr = hhdm_request.response->offset + ((phys_page - pages_map) * 0x1000);
+    uintptr_t paddr = hhdm_request.response->offset + ((phys_page - pages_map) * mmu_layout->levels[0].page_size);
 
     for (uintptr_t x = 0; x < x1; x++){
         ((uintptr_t*)paddr)[x] = 0;
@@ -536,7 +605,7 @@ uintptr_t mmu_create_top_table(){
         ((uintptr_t*)paddr)[x] = ((uintptr_t*)(hhdm_request.response->offset + mmu_get_top_table()))[x];
     }
 
-    return ((phys_page - pages_map) * 0x1000);
+    return ((phys_page - pages_map) * mmu_layout->levels[0].page_size);
 }
 
 
@@ -544,12 +613,12 @@ uint64_t alloc_kernel_stack(){
     struct Page* phys_page = alloc_pages(KERNEL_STACK_ORDER);
     if (!phys_page) panic();
 
-    uint64_t vaddr = hhdm_request.response->offset + ((phys_page - pages_map) << mmu_layout->levels[0].shift) + mmu_layout->levels[0].page_size * KERNEL_STACK_DEPTH;
+    uint64_t vaddr = hhdm_request.response->offset + ((phys_page - pages_map) << MMU_LOW_LEVEL_SHIFT) + mmu_layout->levels[0].page_size * KERNEL_STACK_DEPTH;
     return vaddr;
 }
 
 void free_kernel_stack(uintptr_t kernel_stack){
-    free_buddy_pages(pages_map + ((kernel_stack - hhdm_request.response->offset - mmu_layout->levels[0].page_size * KERNEL_STACK_DEPTH) >> mmu_layout->levels[0].shift), KERNEL_STACK_ORDER);
+    free_buddy_pages(pages_map + ((kernel_stack - hhdm_request.response->offset - mmu_layout->levels[0].page_size * KERNEL_STACK_DEPTH) >> MMU_LOW_LEVEL_SHIFT), KERNEL_STACK_ORDER);
 }
 
 
@@ -581,17 +650,17 @@ void* kernel_malloc(uint64_t size){
     uint64_t real_size = ALIGN_UP(size + sizeof(alloc_t), 16);
 
     if (first_arena == NULL){
-        uint8_t order = clog2((real_size + sizeof(arena_t) + (1 << mmu_layout->levels[0].shift) - 1) >> mmu_layout->levels[0].shift);
+        uint8_t order = clog2((real_size + sizeof(arena_t) + (1 << MMU_LOW_LEVEL_SHIFT) - 1) >> MMU_LOW_LEVEL_SHIFT);
         struct Page* phys_page = alloc_pages(order);
         if (phys_page == NULL)
             return NULL;
         uint64_t paddr = (phys_page - pages_map);
-        struct arena_t* arena = (void*)(hhdm_request.response->offset + (paddr << mmu_layout->levels[0].shift));
+        struct arena_t* arena = (void*)(hhdm_request.response->offset + (paddr << MMU_LOW_LEVEL_SHIFT));
         arena->order = order;
         arena->magic = 0xDEADF00D;
         arena->allocations = 0;
         arena->first = NULL;
-        arena->largest_free = (1ULL << (order + mmu_layout->levels[0].shift)) - sizeof(arena_t);
+        arena->largest_free = (1ULL << (order + MMU_LOW_LEVEL_SHIFT)) - sizeof(arena_t);
         arena->free_space = arena->largest_free;
         arena->prev = NULL;
         arena->next = NULL;
@@ -613,17 +682,17 @@ void* kernel_malloc(uint64_t size){
     }
 
     if (flag == false){
-        uint8_t order = clog2((real_size + sizeof(arena_t) + (1 << mmu_layout->levels[0].shift) - 1) >> mmu_layout->levels[0].shift);
+        uint8_t order = clog2((real_size + sizeof(arena_t) + (1 << MMU_LOW_LEVEL_SHIFT) - 1) >> MMU_LOW_LEVEL_SHIFT);
         struct Page* phys_page = alloc_pages(order);
         if (phys_page == NULL)
             return NULL;
         uint64_t paddr = (phys_page - pages_map);
-        struct arena_t* arena = (void*)(hhdm_request.response->offset + (paddr << mmu_layout->levels[0].shift));
+        struct arena_t* arena = (void*)(hhdm_request.response->offset + (paddr << MMU_LOW_LEVEL_SHIFT));
         arena->order = order;
         arena->magic = 0xDEADF00D;
         arena->allocations = 0;
         arena->first = NULL;
-        arena->largest_free = (1ULL << (order + mmu_layout->levels[0].shift)) - sizeof(arena_t);
+        arena->largest_free = (1ULL << (order + MMU_LOW_LEVEL_SHIFT)) - sizeof(arena_t);
         arena->free_space = arena->largest_free;
         arena->prev = current_arena;
         arena->next = NULL;
@@ -685,7 +754,7 @@ void* kernel_malloc(uint64_t size){
             largest_free = MAX(largest_free, (uint64_t)current_alloc_block->next - ((uint64_t)current_alloc_block + current_alloc_block->size));
             current_alloc_block = current_alloc_block->next;
         } else {
-            largest_free = MAX(largest_free,  (1ULL << (current_arena->order + mmu_layout->levels[0].shift)) - ((uint64_t)current_alloc_block + current_alloc_block->size - (uint64_t)current_arena));
+            largest_free = MAX(largest_free,  (1ULL << (current_arena->order + MMU_LOW_LEVEL_SHIFT)) - ((uint64_t)current_alloc_block + current_alloc_block->size - (uint64_t)current_arena));
             break;
         }
     }
@@ -740,7 +809,7 @@ void kernel_free(void* addr){
             arena->next->prev = arena->prev;
         }
         arena->magic = 0;
-        free_buddy_pages(&pages_map[((uint64_t)arena - hhdm_request.response->offset) >> mmu_layout->levels[0].shift], arena->order);
+        free_buddy_pages(&pages_map[((uint64_t)arena - hhdm_request.response->offset) >> MMU_LOW_LEVEL_SHIFT], arena->order);
     } else {
 
         alloc_t* current_alloc_block = arena->first;
@@ -751,7 +820,7 @@ void kernel_free(void* addr){
                 largest_free = MAX(largest_free, (uint64_t)current_alloc_block->next - ((uint64_t)current_alloc_block + current_alloc_block->size));
                 current_alloc_block = current_alloc_block->next;
             } else {
-                largest_free = MAX(largest_free,  (1ULL << (arena->order + mmu_layout->levels[0].shift)) - ((uint64_t)current_alloc_block + current_alloc_block->size - (uint64_t)arena));
+                largest_free = MAX(largest_free,  (1ULL << (arena->order + MMU_LOW_LEVEL_SHIFT)) - ((uint64_t)current_alloc_block + current_alloc_block->size - (uint64_t)arena));
                 break;
             }
         }

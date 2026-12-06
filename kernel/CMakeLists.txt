@@ -12,8 +12,7 @@ if(TARGET_ARCH STREQUAL "x86_64")
         -march=x86-64
         -m64
         -ffreestanding
-        -nostdlib
-        -nostdinc
+        -nostdlibinc
         -O2
         -Wall
         -Wextra
@@ -36,8 +35,7 @@ elseif(TARGET_ARCH STREQUAL "riscv64")
         -march=rv64imac_zicsr_zifencei
         -mabi=lp64
         -ffreestanding
-        -nostdlib
-        -nostdinc
+        -nostdlibinc
         -O2
         -Wall
         -Wextra

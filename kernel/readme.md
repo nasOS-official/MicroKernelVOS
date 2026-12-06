@@ -1,1 +1,1 @@
-Read [more](syscall/syscalls.ods)
+Read [more](syscalls.ods)

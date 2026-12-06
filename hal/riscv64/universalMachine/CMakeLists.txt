@@ -10,7 +10,6 @@ add_library(hal
 
 set(HAL_COMPILE_OPTIONS
     -ffreestanding
-    -nostdlib
     -O2
     -Wall
     -Wextra
@@ -20,7 +19,6 @@ set(HAL_COMPILE_OPTIONS
     -mno-relax
     --target=riscv64-unknown-none-elf
     -fno-pie
-    -nostdinc
 )
 
 target_compile_options(hal PRIVATE ${HAL_COMPILE_OPTIONS})

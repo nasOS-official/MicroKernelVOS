@@ -37,14 +37,14 @@ const mmu_level_desc_t mmu_levels_desc[4] = {
 };
 
 
-mmu_layout_t mmu_layout = {
+static mmu_layout_t mmu_layout_hal = {
     .levels_count = 4,
     .levels = mmu_levels_desc
 };
 
 
 mmu_layout_t* mmu_get_layout(){
-    return &mmu_layout;
+    return &mmu_layout_hal;
 }
 
 

@@ -3,6 +3,8 @@
 
 #include <stdint.h>
 
+#define cpu_relax() asm("pause")
+
 typedef struct hw_data_t{
 }  hw_data_t;
 

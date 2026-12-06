@@ -2,6 +2,7 @@
 #ifndef __ALLOC_H
 #define __ALLOC_H
 
+#include "mmu.h"
 #include "stdbool.h"
 #include "tasks.h"
 #include <stdint.h>
@@ -40,6 +41,26 @@
 
 
 
+extern mmu_layout_t* mmu_layout;
+
+
+
+#define MMU_TOP_LEVEL (mmu_layout->levels[mmu_layout->levels_count - 1])
+
+#define MMU_LOW_LEVEL_SHIFT (mmu_layout->levels[0].shift)
+
+#define MMU_LOW_LEVEL_PAGE_SIZE (1ULL << (MMU_LOW_LEVEL_SHIFT))
+
+#define MMU_LOW_LEVEL_PAGE_MASK (MMU_LOW_LEVEL_PAGE_SIZE - 1ULL)
+
+#define MMU_USERSPACE_SIZE ((1ULL << (MMU_TOP_LEVEL.shift - 1)) * MMU_TOP_LEVEL.entries_count)
+
+#define MMU_USER_SPACE_END (((uint64_t)MMU_TOP_LEVEL.entries_count / 2) << MMU_TOP_LEVEL.shift)
+
+#define MMU_KERNEL_SPACE_START (~(MMU_USER_SPACE_END - 1))
+
+
+
 struct Page {
     uint32_t flags;
     uint8_t order;
@@ -74,6 +95,8 @@ int64_t free_kernel_pages(uintptr_t vaddr, uint64_t count, uint64_t flags);
 uintptr_t map_hardware_user(uintptr_t top_table, process_t* process, uintptr_t user_vaddr, uint64_t count, uintptr_t phys_page, uint64_t mem_type, uint64_t flags);
 
 uintptr_t mmu_create_top_table();
+void mmu_remove_top_table(uintptr_t top_table);
+void mmu_cleanup_userspace_top_table(uintptr_t top_table);
 
 uint64_t alloc_kernel_stack();
 void free_kernel_stack(uintptr_t kernel_stack);

@@ -2,8 +2,11 @@
 #ifndef __TASKS_H
 #define __TASKS_H
 
+#include <stdatomic.h>
+#include <stdbool.h>
 #include <stdint.h>
 #include "cpu.h"
+#include "synchro.h"
 
 #define MAX_PRIORITY 32
 #define MAX_THREADS_PER_PROC 4096
@@ -16,6 +19,7 @@
 #define PROC_MEM_ACPI_NVS_RIGHT 0b1000
 #define PROC_MEM_ACPI_TABLE_RIGHT 0b10000
 #define PROC_MEM_FRAMEBUFFER_RIGHT 0b100000
+#define PROC_REMOVE_RIGHT 0b1000000
 #define PROC_ERR_RIGHT (1ULL << 63)
 
 typedef enum {
@@ -31,7 +35,8 @@ typedef enum {
 
 typedef struct process_t {
     uint16_t pid;
-    uint64_t cr3;
+    uint64_t mmu_top_table;
+    volatile atomic_int mmu_table_refs;
     uint64_t rights; // driver/app; Rights for microphone, camera, screen should be resolved by ipc servers, not here. For example: Some app want microphone right -> IPC -> Microphone IPC server asks for microphone permission -> if allowed microphone ipc server will save num of allowed ipc channel and will send responces to the commands from app.
     uint64_t resident_counter; // resident memory in pages
     uint64_t mmio_counter; // driver memory in pages
@@ -40,6 +45,8 @@ typedef struct process_t {
     uint64_t threads_bitmap[MAX_THREADS_PER_PROC / sizeof(uint64_t) / 8];
     uint16_t thread_counter;
     struct hw_data_t hw_data;
+    bool is_dying;
+    struct process_t* next;
 } process_t;
 
 
@@ -65,9 +72,11 @@ typedef struct task_control_block_t {
 
 
 
-
 void start_sched();
 task_control_block_t* sched_handler();
+
+intptr_t thread_remove(uint32_t tid);
+intptr_t process_kill(uint16_t pid);
 
 process_t* process_getptr(uint16_t pid);
 
@@ -82,5 +91,6 @@ int64_t thread_setaffinity(uint32_t tid, int64_t affinity);
 int64_t thread_getaffinity(uint32_t tid);
 thread_state_t thread_getstate(uint32_t tid);
 task_control_block_t* thread_idle_create(uint32_t cpu_id);
+task_control_block_t* schedule();
 
 #endif

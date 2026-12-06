@@ -39,7 +39,7 @@ const mmu_level_desc_t mmu_levels_desc[4] = {
 };
 
 
-mmu_layout_t mmu_layout = {
+static mmu_layout_t mmu_layout_hal = {
     .levels_count = 3,
     .levels = mmu_levels_desc
 };
@@ -53,19 +53,19 @@ mmu_layout_t* mmu_get_layout(){
     uint64_t satp;
     __asm__ __volatile__("csrr %0, satp" : "=r"(satp));
     if (((satp & SATP_MODE_MASK) == SATP_SV48)){
-        mmu_layout.levels_count = 4;
+        mmu_layout_hal.levels_count = 4;
         logh("Using SV48");
     } else if ((satp & SATP_MODE_MASK) == SATP_SV39) {
         logh("Using SV39");
     }
-    return &mmu_layout;
+    return &mmu_layout_hal;
 }
 
 
 uint64_t mmu_get_elem_info(uintptr_t table_ptr, uintptr_t v_addr, uint8_t level, struct page_table_entry *page_table_entry){
     uint64_t num;
     num = (v_addr >> mmu_levels_desc[level].shift) & mmu_levels_desc[level].mask;
-    if (num >= 512 || level >= mmu_layout.levels_count){
+    if (num >= 512 || level >= mmu_layout_hal.levels_count){
         return -1;
     }
     rv64_mmu_entry *table = (void*)table_ptr;
@@ -92,7 +92,7 @@ uint64_t mmu_get_elem_info(uintptr_t table_ptr, uintptr_t v_addr, uint8_t level,
 }
 uint64_t mmu_set_elem_info(uintptr_t table_ptr, uintptr_t v_addr, uint8_t level, struct page_table_entry *page_table_entry){
     uint64_t num = (v_addr >> mmu_levels_desc[level].shift) & mmu_levels_desc[level].mask;
-    if (num >= 512 || level >= mmu_layout.levels_count){
+    if (num >= 512 || level >= mmu_layout_hal.levels_count){
         return -1;
     }
     rv64_mmu_entry *table = (void*)table_ptr;

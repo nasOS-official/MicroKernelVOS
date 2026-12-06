@@ -9,7 +9,6 @@
 #include "mmu.h"
 #include "paging.h"
 #include <snprintf.h>
-#include <string.h>
 #include <tasks.h>
 #include <limine_requests.h>
 #include <syscall.h>
@@ -135,7 +134,7 @@ void kmain(void) {
         char buf[128];
         char *cur = buf;
         const char* end = buf + sizeof(buf);
-        cur += snprintf(cur, end - cur, "Base: 0x%llx Size: %lluB Type: ", memmmap_request.response->entries[x]->base, memmmap_request.response->entries[x]->length);
+        cur += snprintf(cur, end - cur, "Base: 0x%lx Size: %luB Type: ", memmmap_request.response->entries[x]->base, memmmap_request.response->entries[x]->length);
         switch (memmmap_request.response->entries[x]->type) {
             case LIMINE_MEMMAP_USABLE:
                 cur += snprintf(cur, end - cur, "USABLE");
@@ -189,7 +188,7 @@ void kmain(void) {
 
     uint64_t rip = (uint64_t)loadelf(process_getptr(proc), module_request.response->modules[0]->address, module_request.response->modules[0]->size);
 
-    uint64_t addr = (uint64_t)alloc_user_pages(process_getptr(proc)->cr3, 0x1000000, 2, 0);
+    uint64_t addr = (uint64_t)alloc_user_pages(process_getptr(proc)->mmu_top_table, 0x1000000, 2, 0);
 
     if (addr == 0){
         logk("ERR");

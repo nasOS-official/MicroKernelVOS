@@ -6,9 +6,9 @@ set(CMAKE_C_COMPILER clang)
 
 
 if(TARGET_ARCH STREQUAL "x86_64")
-    set(CMAKE_C_FLAGS "-ffreestanding -nostdlib -O0 -Wall -Wextra -Werror -march=x86-64 -fno-pie --target=x86_64-pc-none-elf -mno-sse")
+    set(CMAKE_C_FLAGS "-ffreestanding -nostdlibinc -O0 -Wall -Wextra -Werror -march=x86-64 -fno-pie --target=x86_64-pc-none-elf -mno-sse")
 elseif(TARGET_ARCH STREQUAL "riscv64")
-    set(CMAKE_C_FLAGS "-ffreestanding -nostdlib -O0 -Wall -Wextra -Werror -mno-relax --target=riscv64-unknown-none-elf -march=rv64imac_zicsr_zifencei -mabi=lp64 -fno-pie  -nostdinc")
+    set(CMAKE_C_FLAGS "-ffreestanding -nostdlibinc -O0 -Wall -Wextra -Werror -mno-relax --target=riscv64-unknown-none-elf -march=rv64imac_zicsr_zifencei -mabi=lp64 -fno-pie")
 endif()
 
 

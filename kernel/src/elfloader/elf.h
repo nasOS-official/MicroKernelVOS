@@ -10,6 +10,33 @@
 #define PF_W 0x2
 #define PF_R 0x4
 
+
+#define ELFCLASS64   2
+#define ELFDATA2LSB  1
+#define EV_CURRENT   1
+#define ET_EXEC      2
+#define ET_DYN       3
+#define PT_NULL      0
+#define PT_INTERP    3
+#define EM_X86_64    62
+#define EM_AARCH64   183
+#define EM_RISCV     243
+
+#if defined(__riscv)
+#  define ELF_TARGET_MACHINE EM_RISCV
+#elif defined(__x86_64__)
+#  define ELF_TARGET_MACHINE EM_X86_64
+#elif defined(__aarch64__)
+#  define ELF_TARGET_MACHINE EM_AARCH64
+#else
+#  error "unknown target architecture"
+#endif
+
+#define ELF_MAX_PHNUM 128
+#define USER_VA_MIN  MMU_LOW_LEVEL_PAGE_SIZE 
+#define USER_VA_MAX   MMU_USER_SPACE_END
+
+
 typedef struct {
     uint8_t EI_MAG[4];
     uint8_t EI_CLASS;
@@ -61,6 +88,10 @@ typedef struct {
     uint64_t sh_addralign;
     uint64_t sh_entsize;
 } s_header;
+
+_Static_assert(sizeof(elf_format) == 64, "Elf64_Ehdr must be 64 bytes");
+_Static_assert(sizeof(p_header)   == 56, "Elf64_Phdr must be 56 bytes");
+
 
 void* loadelf(process_t* process, const uint8_t* addr, uint64_t lenght);
 

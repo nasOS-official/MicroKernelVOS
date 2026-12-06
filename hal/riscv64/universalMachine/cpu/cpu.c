@@ -1,6 +1,7 @@
 #include "panic.h"
 #include "riscv64_cpu.h"
 #include "stddef.h"
+#include <inttypes.h>
 #include <snprintf.h>
 #include <stdint.h>
 #include <string.h>
@@ -77,15 +78,15 @@ struct hw_context_data_t* rv64_ctrap_handler(struct hw_context_data_t* context){
                     logh("EXCEPTION_UNKNOWN");
                     char text[30];
 
-                    snprintf(text, sizeof(text), "%llx", scause);
+                    snprintf(text, sizeof(text), "%"PRIx64, scause);
                     logh("SCAUSE");
                     logh(text);
 
-                    snprintf(text, sizeof(text), "%llx", stval);
+                    snprintf(text, sizeof(text), "%"PRIx64, stval);
                     logh("STVAL");
                     logh(text);
 
-                    snprintf(text, sizeof(text), "%llx", context->sepc);
+                    snprintf(text, sizeof(text), "%"PRIx64, context->sepc);
                     logh("SEPC");
                     logh(text);
                     hcf();

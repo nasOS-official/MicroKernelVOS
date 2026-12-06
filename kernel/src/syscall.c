@@ -22,10 +22,14 @@ syscall_ret syscall_handler(struct syscall_frame* regs){
             return (syscall_ret){process_setrights(regs->arg1, regs->arg2), get_thread_info_ptr()};
         case 62:
             return (syscall_ret){process_getrights(regs->arg1), get_thread_info_ptr()};
+        case 63: 
+            return (syscall_ret){process_kill(regs->arg1), get_thread_info_ptr()};
         case 64:
             return (syscall_ret){process_getpid(), get_thread_info_ptr()};
         case 90:
             return (syscall_ret){thread_create(regs->arg1, (uint8_t*)regs->arg2, (uint8_t*)regs->arg3, regs->arg4), get_thread_info_ptr()};
+        case 91:
+            return (syscall_ret){thread_remove(regs->arg1), get_thread_info_ptr()};
         case 92:
             return (syscall_ret){thread_gettid(), get_thread_info_ptr()};
         case 93:
