@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
+// SPDX-License-Identifier: MIT
 #include "stdbool.h"
 #include "debug.h"
 #include <panic.h>

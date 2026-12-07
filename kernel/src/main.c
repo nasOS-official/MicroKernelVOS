@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
+// SPDX-License-Identifier: MIT
 #include <stdint.h>
 #include <stddef.h>
 #include <stdbool.h>
@@ -8,7 +8,7 @@
 #include "tasks.h"
 #include "mmu.h"
 #include "paging.h"
-#include <snprintf.h>
+#include <printf.h>
 #include <tasks.h>
 #include <limine_requests.h>
 #include <syscall.h>

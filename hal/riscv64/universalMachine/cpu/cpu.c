@@ -2,7 +2,7 @@
 #include "riscv64_cpu.h"
 #include "stddef.h"
 #include <inttypes.h>
-#include <snprintf.h>
+#include <printf.h>
 #include <stdint.h>
 #include <string.h>
 #include "cpu.h"

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
+// SPDX-License-Identifier: MIT
 #include <stddef.h>
 #include <paging.h>
 #include <cpu.h>

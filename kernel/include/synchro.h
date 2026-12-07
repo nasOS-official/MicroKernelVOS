@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
+// SPDX-License-Identifier: MIT
 #ifndef __SYNCHRO_H
 #define __SYNCHRO_H
 #include <cpu.h>

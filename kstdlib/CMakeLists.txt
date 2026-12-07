@@ -46,10 +46,17 @@ endif()
 add_library(kstdlib
     ctype.c
     math.c
-    snprintf.c
+    printf.c
     stdlib.c
     string.c
 )
+
+target_compile_definitions(kstdlib PUBLIC
+    PRINTF_DISABLE_SUPPORT_FLOAT
+    PRINTF_DISABLE_SUPPORT_EXPONENTIAL
+    PRINTF_DISABLE_SUPPORT_PUTCHAR
+)
+
 
 target_include_directories(kstdlib PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include

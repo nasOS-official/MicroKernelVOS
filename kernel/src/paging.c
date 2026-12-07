@@ -1,11 +1,11 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
+// SPDX-License-Identifier: MIT
 #include "paging.h"
 #include <stddef.h>
 #include <stdbool.h>
 #include <limine.h>
 #include <stdint.h>
 #include <limine_requests.h>
-#include <snprintf.h>
+#include <printf.h>
 #include <math.h>
 #include <panic.h>
 #include <string.h>

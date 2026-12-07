@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
+// SPDX-License-Identifier: MIT
 
 #ifndef __x86_64_MMU_H
 #define __x86_64_MMU_H

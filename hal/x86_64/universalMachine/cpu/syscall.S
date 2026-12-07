@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-2.0-or-later
+# SPDX-License-Identifier: MIT
 .code64
 .global syscall_entry
 .type syscall_entry, @function

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
+// SPDX-License-Identifier: MIT
 #ifndef __CPU_H
 #define __CPU_H
 #include <stdint.h>

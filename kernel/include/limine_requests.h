@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
+// SPDX-License-Identifier: MIT
 #ifndef __LIMINE_REQUESTS_H
 #define __LIMINE_REQUESTS_H
 #include <stdint.h>

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
+// SPDX-License-Identifier: MIT
 #include "cpu.h"
 #include "cpui.h"
 #include "mmu.h"
@@ -7,7 +7,7 @@
 #include "stddef.h"
 #include <stdatomic.h>
 #include <stdint.h>
-#include <snprintf.h>
+#include <printf.h>
 #include <tasks.h>
 #include <cpu.h>
 #include "debug.h"
